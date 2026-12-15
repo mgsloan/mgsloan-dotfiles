@@ -645,7 +645,7 @@ with a note to bring it back "once it's reliable", and nothing else reaches it.
   passed through as byzanz arguments), then a timestamped `.gif` into
   `~/pics/screencaps` via `env/desktop/scripts/byzanz-record-region.sh`, opened in the
   browser when it finishes. Another no-completion prompt (§17).
-- **Menu entries** — `screenshot-ocr` and `usb-reset`/`bluetooth-reset` are
+- **Menu entries** — `ocr-clip` and `usb-reset`/`bluetooth-reset` are
   script spawns; `gist-hs`/`gist-md`/`gist-txt` run `gist -P -p -f <name>` over
   the clipboard and `xdg-open` the URL it prints, so they need output capture
   (§12).

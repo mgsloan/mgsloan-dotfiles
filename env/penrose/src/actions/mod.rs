@@ -378,7 +378,7 @@ pub fn action_menu() -> Box<dyn KeyEventHandler<Conn>> {
             "bg-remove",
             "bg-white",
             "spotify-clear-cache",
-            "screenshot-ocr",
+            "ocr-clip",
             "usb-reset",
             "bluetooth-reset",
             "gist-hs",
@@ -452,7 +452,7 @@ pub fn action_menu() -> Box<dyn KeyEventHandler<Conn>> {
             Some("bg-remove") => background::remove(),
             Some("bg-white") => background::white(),
             Some("spotify-clear-cache") => spotify::clear_cache(),
-            Some("screenshot-ocr") => capture::screenshot_ocr(),
+            Some("ocr-clip") => capture::screenshot_ocr(),
             // Synonyms: the bluetooth adapter coming back is what this is
             // usually for, and that is the name it gets remembered by.
             Some("usb-reset" | "bluetooth-reset") => capture::usb_reset(),

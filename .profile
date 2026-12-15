@@ -26,12 +26,7 @@ if [ -d "$HOME/.local/bin" ] ; then
     PATH="$HOME/.local/bin:$PATH"
 fi
 
-NIX_ENV_PROFILE="$HOME/.local/state/nix/profiles/env"
-if [ -d "$NIX_ENV_PROFILE/bin" ]; then
-    PATH="$HOME/env/bin:$HOME/.local/bin:$NIX_ENV_PROFILE/bin:$PATH"
-else
-    PATH="$HOME/env/bin:$PATH"
-fi
+PATH="$HOME/env/bin:$HOME/.local/bin:$PATH"
 export PATH
 
 # .profile also gets run by tmux / screen. Skip init-only startup in

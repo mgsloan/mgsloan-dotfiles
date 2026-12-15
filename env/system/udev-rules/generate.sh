@@ -1,6 +1,6 @@
 #!/bin/bash -ex
 
-# envsubst is supplied by the Nix gettext package.
+# envsubst is supplied by the Debian gettext package.
 
 if [[ ! ${USER_NAME:-} =~ ^[a-z_][a-z0-9_-]*[$]?$ ]]; then
     echo "Expected USER_NAME to contain a valid login name." >&2

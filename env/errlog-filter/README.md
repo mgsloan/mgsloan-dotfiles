@@ -35,7 +35,7 @@ Penrose or the filter restarts; there is no separate resumption notification.
 The monitor retains at most N timestamps, has no idle polling or monitoring
 thread, and checks mute/cooldown files at most once per second while elevated
 and eligible to notify. Only notifications spawn `notify-send` and a short-lived
-child-reaping thread. The public Nix package supplies `notify-send`.
+child-reaping thread. The Debian package depends on `libnotify-bin` for `notify-send`.
 
 State lives under `$XDG_STATE_HOME` (default `~/.local/state`):
 `errlog-filter/last-alert` shares the notification cooldown between processes;
@@ -116,20 +116,14 @@ coverage and the rule's purpose before pruning, especially for rare boot errors.
 ## Build
 
 Rust 1.89+, Cargo, pkg-config, and libsystemd development files are required.
-Development dependencies are declared by this package's public Nix derivation.
+Build dependencies are declared in `debian/packages.toml`.
 
 ```sh
 cargo test --manifest-path errlog-filter/Cargo.toml
 cargo clippy --manifest-path errlog-filter/Cargo.toml --all-targets -- -D warnings
 cargo run --release --manifest-path errlog-filter/Cargo.toml -- --help
-env-nix build errlog-filter --working-tree
+env-debian build errlog-filter
 ```
-
-The Nix package is included in `source-tools`, `environment`, and flake checks.
-Before new source files have been human-staged, `env-nix` requires explicit
-`--include errlog-filter/PATH` arguments for the new Cargo files, `build.rs`,
-`rules.toml`, and the Rust sources. Its allowlist excludes audit state and build
-outputs. No Haskell toolchain is needed for this package.
 
 ## Process logging
 

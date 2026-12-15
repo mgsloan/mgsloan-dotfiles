@@ -5,11 +5,6 @@ then builds and installs the public and private Debian catalogs. It configures
 the vendor APT sources for GitHub CLI and Google Cloud CLI. Private vendor
 applications and language-managed tools remain under `~/ep`.
 
-The Nix flakes, helper, scripts, daemon, profiles, and store outputs are retained.
-Native selection happens only after all required packages are installed. Until
-then, login and terminal setup continue selecting the existing Nix environment.
-Activation migrates only launchers provided by the Debian catalogs; independent
-applications such as the separately managed Zathura installation retain their launchers.
 Catalog packages select exact versions; their installation transaction permits
 downgrades to those artifacts. No global APT downgrade policy or holds are added.
 
@@ -68,35 +63,22 @@ selection: `freshen` reinstalls the helper's current build. To retain an older
 upstream release across refreshes, change its catalog pin and rebuild it. To
 leave a local checkout, explicitly build the pinned default without `--checkout`.
 
-## Selection and recovery
+## Desktop activation
 
 ```sh
 env-debian check
 env-debian activate
 ```
 
-Activation verifies the installed package versions and APT requirements before
-selecting Debian. It saves Nix launch links and the previous session environment
-under `~/.local/state/debian-packages/recovery/activation-*/`, reloads user service
-and D-Bus configuration, and restarts the managed theme/notification/reminder
-services. Existing terminal and compositor processes continue running. Log in
-again to give the compositor and window manager the native environment.
+`check` inspects the retained package artifacts. Activation verifies the installed
+package versions and APT requirements, imports the session environment, reloads
+user systemd and D-Bus configuration, and restarts the managed theme,
+notification, and reminder services. Existing terminal and compositor processes
+continue running. Log in again to refresh the entire desktop environment.
 
-The session selector removes inherited Nix graphics settings and Nix profile
-search paths in native mode. It preserves the old Nix session script for
-recovery. To restore the saved selection, use the activation record printed by
-the helper:
-
-```sh
-env-debian rollback ~/.local/state/debian-packages/recovery/activation-<timestamp>/activation.json
-. ~/env/debian/session.sh
-```
-
-Rollback restores launch links and selection; it leaves installed Debian
-packages in place. Nix profile generations remain rooted and can still be
-managed with `env-nix`. `ENV_PACKAGE_BACKEND=nix` selects the Nix session paths
-for a recovery shell without deleting the native configuration.
-The first migration record restores Nix selection; later refresh records may
-restore an already-native session.
+The session script adds personal command paths and clears inherited graphics
+library overrides so installed packages discover their own libraries and data.
+There is one package backend; no profile selection or activation rollback is
+required. Package recovery uses the retained `.deb` artifacts described above.
 
 The original pilot results are in [the adoption plan](../docs/debian-packaging-plan.md).

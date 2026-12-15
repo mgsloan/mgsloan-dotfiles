@@ -79,8 +79,6 @@
 
 - [ ] Decide whether podman is also used in the cloud. I think probably it should be, because then
 
-- [ ] Decide whether to use nix.
-
 # Alternatives considered
 
 Initially the hope was to have full mirroring between local and remote:

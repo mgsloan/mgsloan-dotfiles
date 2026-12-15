@@ -596,7 +596,7 @@ directly in the port, since `Conn::client_pid`'s sibling
 
 Playback, volume and track metadata use `playerctl --player=spotifast`.
 Liking uses `spotifast like` to toggle whether the current track is saved.
-This requires the fork's Linux CLI support, pinned in `flake.nix`.
+This requires the fork's Linux CLI support, pinned in `debian/packages.toml`.
 A successful command only means Spotifast accepted it; Spotifast handles the
 save and its feedback.
 Commands run on worker threads; failed controls notify.

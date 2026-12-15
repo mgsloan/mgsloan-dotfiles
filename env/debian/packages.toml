@@ -1,4 +1,4 @@
-# Public native packages. Source revisions match the retained Nix configuration.
+# Public native packages with pinned source revisions.
 
 [packages."env-zig-0.16.0"]
 source_lintian_overrides = ["license-problem-non-free-RFC [lib/libc/include/generic-freebsd/netlink/netlink.h]"]

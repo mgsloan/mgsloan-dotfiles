@@ -40,4 +40,4 @@ fi
 
 "$HOME/env/bin/env-debian" activate
 
-printf '\nDebian package refresh complete. Nix configuration and outputs are retained.\n'
+printf '\nDebian package refresh complete.\n'

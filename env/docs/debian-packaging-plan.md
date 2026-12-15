@@ -1,9 +1,13 @@
 # Debian-native packaging adoption plan
 
-Status: full Debian port implemented on 2026-11-05. All 25 public/private
-catalog packages are built or retained from upstream Debian releases. Host
-installation and native activation are validated. A fresh login/reboot remains
-to be checked. Nix is retained by request.
+Status: the Debian port is implemented. Nix integration was retired on
+2026-12-15: public/private flakes, build helpers, profile selection, service
+setup, and sandbox mounts have been removed. Installed Nix profiles and store
+outputs remain on disk, and the daemon and socket remain disabled. Removing
+installed packages and store data is a separate cleanup.
+
+The sections below record the migration and its original validation plan.
+Current commands are documented in [debian/README.md](../debian/README.md).
 
 ## Implemented workflow
 
@@ -11,7 +15,7 @@ The maintained interface is [debian/README.md](../debian/README.md). Public APT
 requirements are restored in `apt-packages.md`; `debian/packages.toml` declares
 22 local packages. Private selections and vendor applications remain in `~/ep`.
 `freshen` installs both APT lists, builds and installs the catalogs, refreshes
-private tools, then selects Debian only after validating the installed set.
+private tools, then refreshes desktop services after validating the installed set.
 
 `bin/env-debian` generates independent gbp repositories and clean sbuild/unshare
 builds. It supports uncommitted local checkouts, retains their selection across
@@ -22,14 +26,14 @@ Debian supplies wlroots; versioned native Zig compiler packages supply River and
 Ghostty. Portable upstream releases and vendor `.deb` files are documented
 exceptions to local source builds.
 
-The session selector removes inherited Nix graphics settings and search paths.
-Activation saves Nix launch links and service environment for rollback. All Nix
-flakes, scripts, profiles, and store outputs remain available; removal is out of
-scope for this migration. The existing Penrose rebuild workflow remains in place. Independently managed
-Nix launchers, including Zathura, remain outside the catalog migration.
+The session script adds personal command paths and clears inherited graphics
+library overrides. Activation checks installed packages and refreshes desktop
+services. Package recovery uses retained Debian artifacts. The Penrose rebuild
+workflow remains in place. Zathura is included in the private catalog with its
+local viewer and PDF-plugin fixes.
 
-Validation so far: all 121 environment tests pass with `/usr/bin/python3`;
-`env-nix check --working-tree` also passes for the retained configuration. Native
+During migration, all 121 environment tests and the retained Nix configuration
+passed validation. Native
 GLX/EGL report accelerated Intel rendering when Nix variables are cleared.
 Spotifast creates its window using Debian Mesa in an isolated Xvfb session with
 an empty profile. Ghostty passes required lintian checks and renders a terminal and launches a child without Nix
@@ -41,7 +45,7 @@ fixes, builds without changing its source or index. Logs and build records are r
 A real login/reboot check remains necessary for compositor startup and the
 original Penrose M-p launch path. Existing desktop processes are left running.
 
-## Pilot results
+## Historical pilot results
 
 The workflow works for Keynav. Builds used sbuild 0.91.10, git-buildpackage
 0.9.43, and a forky/amd64 root created by mmdebstrap's unshare mode. The host
@@ -435,7 +439,7 @@ checksummed vendored source strategy; verify builds do not need undeclared
 network downloads. Keep difficult backport chains as explicit exceptions while
 the simpler migrations proceed.
 
-## 7. Integrate updates; retain Nix until separately authorized
+## 7. Integrate updates and retire Nix
 
 - [x] Keep APT responsible for ordinary updates. `freshen` rebuilds changed
   catalog recipes and selected checkouts; `env-debian updates` reports upstream
@@ -445,17 +449,12 @@ the simpler migrations proceed.
   repository. Never reset a development checkout as an update mechanism.
 - [x] Update `README.md`, `setup/readme.md`, package inventories, session setup,
   and service setup to describe the adopted workflow.
-- [ ] Deferred by request: retire `setup/023-setup-nix.sh`, Nix refresh/service activation, profile PATH
-  entries, and Nix-specific session/resource plumbing only after their remaining
-  callers and package requirements have replacements. Audit `~/ep` separately.
-- [ ] Perform a fresh login and reboot with the Debian replacements selected.
-  Check graphics, sound, portals, notifications, window-manager startup, and
-  recovery. Keep working Nix generations until these checks pass.
-- [ ] Deferred by request: remove Nix installation/store data in a separate final cleanup, after a
-  complete dependency audit and a successful Debian-package recovery exercise.
-
-If implementation changes Nix recipes during coexistence, validate those edits
-with `~/env/bin/env-nix check --working-tree` as required by `AGENTS.md`.
+- [x] Retire the public/private flakes, Nix build and service setup helpers,
+  profile PATH entries, backend selection, migration rollback, and sandbox mounts.
+- [ ] Complete fresh-login/reboot validation of graphics, sound, portals,
+  notifications, and window-manager startup after retirement.
+- [ ] Remove installed Nix packages and store data in a separate cleanup.
+  Existing profiles, roots, and migration recovery records remain on disk.
 
 ## Acceptance criteria
 
@@ -470,4 +469,4 @@ with `~/env/bin/env-nix check --working-tree` as required by `AGENTS.md`.
 - [ ] Desktop and user-service activation work after a fresh login.
 - [x] Public and private requirements retain their existing separation.
 - [ ] Every removed Nix requirement has a replacement or a recorded exception;
-  retained artifacts support the documented recovery procedure.
+  retained Debian artifacts support the documented recovery procedure.

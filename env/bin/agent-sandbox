@@ -40,7 +40,7 @@ def sandbox_command(workspace, home, sandbox_home, agent, arguments, offline=Fal
     bubblewrap = shutil.which("bwrap")
     executable = shutil.which(agent)
     if not bubblewrap:
-        raise ValueError("bwrap is missing; activate the Nix environment")
+        raise ValueError("bwrap is missing; install the bubblewrap Debian package")
     if not executable:
         raise ValueError(f"{agent} is not installed or not on PATH")
     executable = Path(executable).resolve()
@@ -58,14 +58,13 @@ def sandbox_command(workspace, home, sandbox_home, agent, arguments, offline=Fal
         if source.exists():
             command.extend(["--ro-bind", str(source.resolve()), str(destination or source)])
 
-    for directory in ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/nix/store"):
+    for directory in ("/usr", "/bin", "/sbin", "/lib", "/lib64"):
         readonly(directory)
     for name in (
         "ssl/certs", "ca-certificates", "resolv.conf", "hosts", "nsswitch.conf",
         "passwd", "group", "localtime", "ld.so.cache", "alternatives", "os-release",
     ):
         readonly(Path("/etc") / name)
-    readonly(home / ".local/state/nix/profiles/env", "/opt/tools")
     readonly(home / ".cargo/bin", "/opt/cargo/bin")
     readonly(home / ".rustup", "/opt/rustup")
 
@@ -73,8 +72,6 @@ def sandbox_command(workspace, home, sandbox_home, agent, arguments, offline=Fal
     if agent == "codex" and (executable.parent.parent / "codex-package.json").is_file():
         readonly(executable.parent.parent, "/opt/agent")
         agent_command = "/opt/agent/bin/codex"
-    elif executable.is_relative_to("/nix/store"):
-        agent_command = str(executable)
     else:
         agent_command = f"/opt/agent/bin/{agent}"
         readonly(executable, agent_command)
@@ -87,7 +84,7 @@ def sandbox_command(workspace, home, sandbox_home, agent, arguments, offline=Fal
     environment = {
         "HOME": "/home/agent", "USER": "agent", "LOGNAME": "agent",
         "SHELL": "/bin/bash", "TMPDIR": "/tmp",
-        "PATH": "/opt/agent/bin:/opt/tools/bin:/opt/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "PATH": "/opt/agent/bin:/opt/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin",
         "XDG_CONFIG_HOME": "/home/agent/.config",
         "XDG_CACHE_HOME": "/home/agent/.cache",
         "XDG_DATA_HOME": "/home/agent/.local/share",

@@ -87,7 +87,7 @@ test ! -e "$1"
 test ! -e /workspace/escape
 test ! -e "/proc/$2"
 test ! -e /run/user
-test ! -e /nix/var/nix/daemon-socket/socket
+test ! -e /nix
 printf project > /workspace/created
 printf session > "$HOME/session"
 printf temporary > /tmp/created

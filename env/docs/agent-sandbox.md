@@ -25,9 +25,8 @@ hooks, plugins, and history are not copied. If login is missing or expires, use
 Authentication changes inside the sandbox are not written back to the host login.
 
 The rest of the host home is hidden. System tools, selected system configuration,
-the Nix store and active environment, Rust tools, and the selected CLI installation
-are mounted read-only. The Nix daemon, SSH agent, desktop sockets, and host
-processes are unavailable. Environment variables are cleared except terminal and
+Rust tools, and the selected CLI installation are mounted read-only. The SSH
+agent, desktop sockets, and host processes are unavailable. Environment variables are cleared except terminal and
 locale settings and the selected provider's API key or OAuth token.
 
 Network access is unrestricted, including localhost and the LAN. Use
@@ -43,7 +42,7 @@ to be launched from a common parent or replaced with a standalone checkout.
 For `~/env`, the home repository's `~/.home.git` is deliberately unavailable.
 Tools installed elsewhere in the host home are not exposed automatically.
 
-Bubblewrap is declared in the public Nix environment. Linux must permit
+Bubblewrap is listed in `apt-packages.md`. Linux must permit
 unprivileged user namespaces. The mount policy follows the
 [Bubblewrap security guidance](https://github.com/containers/bubblewrap#sandbox-security).
 Codex's bypass option is intended for an

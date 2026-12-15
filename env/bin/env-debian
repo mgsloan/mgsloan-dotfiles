@@ -184,7 +184,11 @@ def prepare(package, destination, checkout):
                   else download(resource["url"], resource["sha256"]))
         target = destination / filename
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        if resource.get("extract"):
+            target.mkdir(exist_ok=True)
+            extract(source, target, strip=resource.get("strip", True))
+        else:
+            shutil.copy2(source, target)
     if package.get("vendor") == "cargo":
         configuration = run("cargo", "vendor", "--locked", "--versioned-dirs", "vendor",
                             cwd=destination, capture=True).decode()
@@ -226,13 +230,15 @@ def metadata(name, package, source, version, previous_changelog=""):
     description = package.get("description", "Locally packaged " + name + " application")
     dependencies = ", ".join(["debhelper-compat (= 13)", *package.get("build_depends", [])])
     runtime = ", ".join(["${misc:Depends}", "${shlibs:Depends}", *package.get("depends", [])])
+    relationships = "".join(f"{field.title()}: {', '.join(package[field])}\n"
+                            for field in ("provides", "conflicts", "replaces") if package.get(field))
     (directory / "control").write_text(
         f"Source: {name}\nSection: {package.get('section', 'utils')}\nPriority: optional\n"
         "Maintainer: Michael Sloan <mgsloan@gmail.com>\n"
         f"Build-Depends: {dependencies}\nStandards-Version: 4.7.2\nRules-Requires-Root: no\n"
         f"Homepage: {package.get('homepage', package.get('url', 'https://github.com/mgsloan/mgsloan-dotfiles'))}\n\n"
         f"Package: {name}\nArchitecture: {package.get('architecture', 'any')}\n"
-        f"Depends: {runtime}\nDescription: {description}\n Locally maintained Debian package.\n")
+        f"{relationships}Depends: {runtime}\nDescription: {description}\n Locally maintained Debian package.\n")
     timestamp = time.strftime("%a, %d %b %Y %H:%M:%S +0000", time.gmtime())
     (directory / "changelog").write_text(
         f"{name} ({version}) forky; urgency=medium\n\n  * Build the selected source and packaging.\n\n"
@@ -434,42 +440,7 @@ def build(name, packages, checkout=None):
             return record
 
 
-def restore_activation(record):
-    changes = record["links"]
-    for change in changes:
-        path, backup = Path(change["path"]), Path(change["backup"])
-        if path.exists() or path.is_symlink() or not backup.is_symlink():
-            raise ValueError(f"cannot restore launch link without overwriting a file: {path}")
-    for change in changes:
-        Path(change["backup"]).rename(change["path"])
-    backend = STATE / "backend"
-    if record["previous_backend"] is None:
-        backend.unlink(missing_ok=True)
-    else:
-        backend.write_text(record["previous_backend"])
-    previous = record.get("environment", {})
-    run("systemctl", "--user", "unset-environment", "PATH", "XDG_DATA_DIRS", *GRAPHICS_VARIABLES)
-    if previous:
-        run("systemctl", "--user", "set-environment", *(name + "=" + value for name, value in previous.items()))
-    run("dbus-update-activation-environment", *(name + "=" + previous.get(name, "")
-        for name in ("PATH", "XDG_DATA_DIRS", *GRAPHICS_VARIABLES)))
-    run("systemctl", "--user", "daemon-reload")
-    run("busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
-        "org.freedesktop.DBus", "ReloadConfig")
-
-
-def nix_launch_links(home, executables):
-    paths = [home / filename for filename in (
-        ".config/systemd/user/darkman.service", ".config/systemd/user/dunst.service",
-        ".local/share/dbus-1/services/nl.whynothugo.darkman.service",
-        ".local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.darkman.service",
-        ".local/share/dbus-1/services/org.freedesktop.Notifications.service",
-    )]
-    paths.extend(home / ".local/bin" / name for name in sorted(executables))
-    return [path for path in paths if path.is_symlink() and str(path.resolve()).startswith("/nix/")]
-
-
-def activate(packages):
+def check_installed(packages):
     for name in packages:
         record_path = STATE / "managed" / name / "current.json"
         if not record_path.exists():
@@ -490,69 +461,35 @@ def activate(packages):
     for name in ("ghostty", "river", "rofi", "dunst", "darkman", "waynav", "spotifast",
                  "journal-run", "errlog-filter", "same-spot", "same-spot-review"):
         path = Path("/usr/bin") / name
-        if not path.exists() or str(path.resolve()).startswith("/nix/"):
+        if not path.exists():
             raise ValueError(f"native executable missing: {path}")
     for filename in ("/usr/lib/systemd/user/darkman.service", "/usr/lib/systemd/user/dunst.service",
                      "/usr/share/dbus-1/services/nl.whynothugo.darkman.service",
                      "/usr/share/dbus-1/services/org.knopwob.dunst.service"):
         if not Path(filename).is_file():
             raise ValueError(f"native desktop integration missing: {filename}")
-    home = Path.home()
-    installed_files = run("dpkg-query", "--listfiles", *packages, capture=True).decode().splitlines()
-    executables = {Path(filename).name for filename in installed_files if Path(filename).parent == Path("/usr/bin")}
-    selected = nix_launch_links(home, executables)
-    for path in selected:
-        if path.parent == home / ".local/bin" and not Path("/usr/bin", path.name).exists():
-            raise ValueError(f"native replacement missing: {path.name}")
-    recovery = STATE / "recovery" / time.strftime("activation-%Y%m%dT%H%M%SZ", time.gmtime())
-    recovery.mkdir(parents=True, exist_ok=False)
-    backend = STATE / "backend"
-    previous = backend.read_text() if backend.exists() else None
-    previous_environment = {}
-    for line in run("systemctl", "--user", "show-environment", capture=True).decode().splitlines():
-        name, separator, value = line.partition("=")
-        if separator and name in ("PATH", "XDG_DATA_DIRS", *GRAPHICS_VARIABLES):
-            previous_environment[name] = value
-    record = {"previous_backend": previous, "environment": previous_environment, "links": []}
-    recovery_record = recovery / "activation.json"
-    recovery_record.write_text(json.dumps(record, indent=2) + "\n")
-    try:
-        for path in selected:
-            destination = recovery / path.relative_to(home)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            path.rename(destination)
-            record["links"].append({"path": str(path), "backup": str(destination)})
-            recovery_record.write_text(json.dumps(record, indent=2) + "\n")
-        backend.write_text("debian\n")
-        run("/bin/sh", "-c", '. "$HOME/env/debian/session.sh"; '
-            'systemctl --user import-environment PATH XDG_DATA_DIRS; '
-            'dbus-update-activation-environment PATH XDG_DATA_DIRS',
-            extra_environment={"ENV_PACKAGE_BACKEND": "debian"})
-        run("systemctl", "--user", "unset-environment", *GRAPHICS_VARIABLES)
-        run("dbus-update-activation-environment", *(name + "=" for name in GRAPHICS_VARIABLES))
-        run("systemctl", "--user", "daemon-reload")
-        run("busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
-            "org.freedesktop.DBus", "ReloadConfig")
-        run("systemctl", "--user", "try-restart", "darkman.service", "dunst.service", "same-spot.service")
-    except Exception:
-        restore_activation(record)
-        raise
-    print(f"Debian packages selected; saved Nix launch links in {recovery}")
-    print("New terminals use Debian packages. The compositor switches at the next login.")
-    print(f"Restore selection with: env-debian rollback {recovery / 'activation.json'}")
+
+
+def activate(packages):
+    check_installed(packages)
+    run("/bin/sh", "-c", '. "$HOME/env/debian/session.sh"; '
+        'systemctl --user import-environment PATH XDG_DATA_DIRS; '
+        'dbus-update-activation-environment PATH XDG_DATA_DIRS')
+    run("systemctl", "--user", "unset-environment", *GRAPHICS_VARIABLES)
+    run("dbus-update-activation-environment", *(name + "=" for name in GRAPHICS_VARIABLES))
+    run("systemctl", "--user", "daemon-reload")
+    run("busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
+        "org.freedesktop.DBus", "ReloadConfig")
+    run("systemctl", "--user", "try-restart", "darkman.service", "dunst.service", "same-spot.service")
+    print("Debian package environment and desktop services refreshed.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["list", "build", "install", "check", "activate", "rollback", "updates"])
+    parser.add_argument("command", choices=["list", "build", "install", "check", "activate", "updates"])
     parser.add_argument("packages", nargs="*")
     parser.add_argument("--checkout", type=Path)
     arguments = parser.parse_args()
-    if arguments.command == "rollback":
-        if len(arguments.packages) != 1:
-            parser.error("rollback requires one activation record")
-        restore_activation(json.loads(Path(arguments.packages[0]).read_text()))
-        return
     packages = catalog()
     selected = arguments.packages or list(packages)
     if set(selected) - packages.keys():

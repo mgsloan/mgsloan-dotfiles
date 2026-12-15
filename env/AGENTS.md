@@ -45,19 +45,13 @@ Documents should have similar concision and simplicity as comments. However, the
 
 Packages required by tracked files in `~/env` belong in its public APT list or
 Debian packaging catalog. Other user packages belong in the private `~/ep`
-configuration. The Nix configuration is retained for recovery.
+configuration.
 Development libraries belong in the repository that needs them.
 
-# Nix validation
+# Package validation
 
-Use `~/env/bin/env-nix check --working-tree` to validate edits to the retained Nix
-configuration in `~/env` and `~/ep`. The helper supplies a filtered public source snapshot.
-Direct `nix eval` or `nix build` against `~/ep` can fail because its locked
-`path:/home/mgsloan/env` hash no longer matches the working directory; this
-does not establish a failure in the helper's validation or activation.
-
-`freshen` uses Debian packages and the working-tree Debian catalogs. Direct
-`env-nix` commands still default to committed sources unless passed `--working-tree`.
+`freshen` uses the public and private APT lists and working-tree Debian catalogs.
+Run `/usr/bin/python3 -m unittest discover -s tests` for environment changes.
 
 # Commit style
 

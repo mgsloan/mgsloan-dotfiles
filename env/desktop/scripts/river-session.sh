@@ -46,21 +46,7 @@ fi
 
 . "$HOME/env/debian/session.sh"
 
-# Nix river carries its own wlroots; the legacy library path overrides it.
 RIVER_BINARY=$(command -v river)
-INIT_ENV=""
-case "$(readlink -f "$RIVER_BINARY")" in
-  /nix/store/*)
-    unset LD_LIBRARY_PATH
-    # nixGL is for the compositor and Xwayland, not Debian session clients.
-    INIT_ENV="env -u LD_LIBRARY_PATH -u LIBGL_DRIVERS_PATH -u LIBVA_DRIVERS_PATH -u GBM_BACKENDS_PATH -u __EGL_VENDOR_LIBRARY_FILENAMES"
-    ;;
-  /usr/bin/*|/usr/local/bin/*)
-    unset LD_LIBRARY_PATH
-    INIT_ENV="env -u LD_LIBRARY_PATH -u LIBGL_DRIVERS_PATH -u LIBVA_DRIVERS_PATH -u GBM_BACKENDS_PATH -u __EGL_VENDOR_LIBRARY_FILENAMES"
-    ;;
-  *) export LD_LIBRARY_PATH="$HOME/.local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ;;
-esac
 
 # Identifies the session to xdg-desktop-portal, which is what screen sharing,
 # file pickers and the like consult. "river" has no portal of its own; wlr is
@@ -118,5 +104,5 @@ mkdir -p "$(dirname "$LOG")"
 
   echo "starting river with init $INIT"
   exec "$RIVER_BINARY" -log-level info -keystroke-histograms "$KEYSTROKE_HISTOGRAMS" \
-    -c "exec $INIT_ENV '$INIT'"
+    -c "exec '$INIT'"
 } >>"$LOG" 2>&1

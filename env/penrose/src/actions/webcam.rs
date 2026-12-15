@@ -1,4 +1,4 @@
-//! `M-x blindfold`: pause the periodic webcam capture for a while.
+//! View and pause the periodic webcam capture.
 //!
 //! Capture runs from a systemd user timer (`~/env/desktop/scripts/webcam-capture.sh`),
 //! outside this process, so unlike `idle::inhibit` there is no daemon here to
@@ -13,7 +13,7 @@
 use std::{
     fs, io,
     ops::RangeInclusive,
-    path::Path,
+    path::{Path, PathBuf},
     thread,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -25,7 +25,71 @@ use jiff::{
 };
 use tracing::error;
 
-use crate::{env, notify::notify};
+use crate::{env, notify::notify, process};
+
+/// `M-x last-webcam`: open the newest saved JPEG.
+pub fn show_last() {
+    thread::spawn(|| {
+        let result = latest_capture(Path::new(&env::get().home("pics/webcam"))).and_then(|path| {
+            if let Some(path) = path {
+                process::spawn("feh", &["--auto-zoom", "--", &path.to_string_lossy()])
+            } else {
+                notify("No webcam pictures available");
+                Ok(())
+            }
+        });
+        if let Err(error) = result {
+            error!(%error, "unable to show the last webcam picture");
+            notify(&format!("Unable to show the last webcam picture: {error}"));
+        }
+    });
+}
+
+fn latest_capture(directory: &Path) -> io::Result<Option<PathBuf>> {
+    let entries = match fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let mut days = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_dir()
+            && let Some(date) = entry
+                .file_name()
+                .to_str()
+                .and_then(|name| name.parse::<Date>().ok())
+        {
+            days.push((date, entry.path()));
+        }
+    }
+    days.sort_unstable_by_key(|(date, _)| std::cmp::Reverse(*date));
+    for (_, day) in days {
+        let mut latest = None;
+        for capture in fs::read_dir(day)? {
+            let capture = capture?;
+            if !capture.file_type()?.is_file() {
+                continue;
+            }
+            let name = capture.file_name();
+            let Some(time) = name
+                .to_str()
+                .filter(|name| name.len() == 12)
+                .and_then(|name| name.strip_suffix(".jpg"))
+                .and_then(|name| Time::strptime("%H-%M-%S", name).ok())
+            else {
+                continue;
+            };
+            if latest.as_ref().is_none_or(|(previous, _)| time > *previous) {
+                latest = Some((time, capture.path()));
+            }
+        }
+        if let Some((_, path)) = latest {
+            return Ok(Some(path));
+        }
+    }
+    Ok(None)
+}
 
 /// `M-x blindfold`: ask how many minutes, then skip captures for that long.
 pub fn inhibit(minutes: &str) {

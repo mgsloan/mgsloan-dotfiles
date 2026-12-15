@@ -566,6 +566,10 @@ deleted. Encoded HEVC archives and their timestamp lists are left alone, with a
 warning if their timestamps overlap the interval. Missing or unreadable timestamp
 lists also trigger a warning when the archive's date overlaps.
 
+`M-x last-webcam` opens the newest saved webcam JPEG in `feh`, using the date
+and time in its filename. Empty days are skipped; encoded HEVC archives are
+not searched.
+
 ## 15. Audio, brightness and media keys
 
 `amixer set Master <arg>` for volume and mute, `amixer set Capture toggle` for

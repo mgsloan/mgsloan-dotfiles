@@ -363,6 +363,7 @@ pub fn action_menu() -> Box<dyn KeyEventHandler<Conn>> {
             "decaffeinate",
             "blindfold",
             "retro-blindfold",
+            "last-webcam",
             "earplugs",
             "ignore-high-error-frequency",
             "flip-pan",
@@ -433,6 +434,7 @@ pub fn action_menu() -> Box<dyn KeyEventHandler<Conn>> {
                     webcam::retro_blindfold(&interval);
                 }
             }
+            Some("last-webcam") => webcam::show_last(),
             Some("earplugs" | "ignore-high-error-frequency") => {
                 if let Some(minutes) = menu::prompt("Mute error rate alerts for how many minutes: ")
                 {

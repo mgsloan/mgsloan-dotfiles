@@ -54,4 +54,15 @@ busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedeskt
 ```
 
 These should return `ignore` and `poweroff`, respectively. Lid settings remain
-in the machine's `/etc/systemd/logind.conf`.
+separate from the power-button settings.
+
+## Sleep
+
+Run `../../setup/041-sleep.sh` to suspend on lid closing, including on AC power
+and while docked. Generic sleep requests also suspend. Suspend-then-hibernate
+and hybrid sleep are disabled; explicit `systemctl hibernate` remains available.
+UPower hibernates at critical battery, the only automatic hibernation path.
+
+Lid closing requests suspend immediately. Applications have up to five seconds
+to lock the screen and prepare; device suspension adds some time. The desktop's
+20-minute idle suspend is separate from lid closing.

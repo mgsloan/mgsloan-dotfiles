@@ -77,6 +77,7 @@ synaptic
 tesseract-ocr
 tmux
 uidmap
+upower
 wasm-pack
 wf-recorder
 wl-clipboard

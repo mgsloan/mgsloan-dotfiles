@@ -360,6 +360,7 @@ pub fn action_menu() -> Box<dyn KeyEventHandler<Conn>> {
             "lock",
             "unlock",
             "caffeinate",
+            "decaffeinate",
             "blindfold",
             "retro-blindfold",
             "earplugs",
@@ -419,6 +420,7 @@ pub fn action_menu() -> Box<dyn KeyEventHandler<Conn>> {
                     idle::inhibit(&hours);
                 }
             }
+            Some("decaffeinate") => idle::decaffeinate(),
             Some("blindfold") => {
                 if let Some(minutes) = menu::prompt("Blindfold for how many minutes: ") {
                     webcam::inhibit(&minutes);

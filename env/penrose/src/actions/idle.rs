@@ -1,4 +1,4 @@
-//! `M-x caffeinate`: pause screen blanking and suspend for a while.
+//! Pause screen blanking and suspend with `M-x caffeinate`; undo with `decaffeinate`.
 //!
 //! There is no runtime pause in either idle daemon (`programs.rs`'s table), so
 //! this asks the same question xmonad never had to: restart the daemon without
@@ -63,6 +63,13 @@ pub fn inhibit(hours: &str) {
     wait_until(deadline);
 }
 
+/// `M-x decaffeinate`: end the current idle inhibition immediately.
+pub fn decaffeinate() {
+    let _guard = RESTORING.lock().expect("idle restore lock");
+    restore();
+    notify("Idle daemon restored");
+}
+
 /// Put the idle daemon back and forget any inhibition.
 ///
 /// `M-x startup-misc` restarts the daemon on purpose, which ends a caffeinate
@@ -118,8 +125,8 @@ fn wait_until(deadline: u64) {
     thread::spawn(move || {
         loop {
             match load() {
-                // Restored already, by `M-x startup-misc` or by a thread that
-                // was armed for the same moment as this one.
+                // Restored already, by `M-x decaffeinate`, `M-x startup-misc`,
+                // or a thread that was armed for the same moment as this one.
                 None => {
                     info!(deadline, "the idle inhibit is already over");
                     return;

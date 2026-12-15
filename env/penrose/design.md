@@ -551,6 +551,9 @@ thread wakes to find a deadline it was not armed for and exits without touching
 the daemon. The newest call wins whether it asked for longer or for shorter, and
 neither of them has to know about the other.
 
+`M-x decaffeinate` clears the idle inhibit deadline and restores normal screen
+blanking and suspend immediately. Pending expiry threads leave the daemon alone.
+
 Blindfold notifications also follow the current deadline and rearm on startup.
 They warn one minute before unblindfolding, then announce expiry. Pauses shorter
 than a minute skip the warning, as do restarts after its scheduled time.

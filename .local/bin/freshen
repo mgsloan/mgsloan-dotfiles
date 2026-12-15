@@ -31,13 +31,13 @@ fi
 sudo apt-get upgrade --yes
 
 printf '\nBuilding local Debian packages:\n\n'
-"$HOME/env/bin/env-debian" build
-"$HOME/env/bin/env-debian" install
+"$HOME/.local/bin/env-debian" build
+"$HOME/.local/bin/env-debian" install
 
 if [ -x "$HOME/ep/freshen.sh" ]; then
   "$HOME/ep/freshen.sh"
 fi
 
-"$HOME/env/bin/env-debian" activate
+"$HOME/.local/bin/env-debian" activate
 
 printf '\nDebian package refresh complete.\n'

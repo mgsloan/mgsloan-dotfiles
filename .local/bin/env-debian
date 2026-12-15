@@ -19,7 +19,7 @@ import tomllib
 import urllib.request
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path.home() / "env"
 STATE = Path(os.environ.get("ENV_DEBIAN_STATE", str(Path.home() / ".local/state/debian-packages")))
 GRAPHICS_VARIABLES = (
     "LD_LIBRARY_PATH", "LIBGL_DRIVERS_PATH", "LIBVA_DRIVERS_PATH",

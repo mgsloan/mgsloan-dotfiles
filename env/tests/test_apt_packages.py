@@ -20,7 +20,7 @@ class AptPackageTests(unittest.TestCase):
         self.binaries = self.home / "bin"
         self.binaries.mkdir()
         (self.home / "env/setup").mkdir(parents=True)
-        (self.home / "env/bin").mkdir(parents=True)
+        (self.home / ".local/bin").mkdir(parents=True)
         shutil.copyfile(ROOT / "apt-packages.md", self.home / "env/apt-packages.md")
         self.log = self.home / "commands.jsonl"
         command = f"#!{sys.executable}\n" + '''
@@ -37,7 +37,7 @@ with open(os.environ["TEST_COMMAND_LOG"], "a") as log:
 '''
         for path in (self.binaries / "sudo",
                      self.home / "env/setup/024-debian-packages.sh",
-                     self.home / "env/bin/env-debian"):
+                     self.home / ".local/bin/env-debian"):
             path.write_text(command)
             path.chmod(0o755)
         self.environment = os.environ.copy()

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
-loader = importlib.machinery.SourceFileLoader("env_debian", str(ROOT / "bin/env-debian"))
+loader = importlib.machinery.SourceFileLoader("env_debian", str(ROOT.parent / ".local/bin/env-debian"))
 specification = importlib.util.spec_from_loader(loader.name, loader)
 env_debian = importlib.util.module_from_spec(specification)
 loader.exec_module(env_debian)
@@ -87,7 +87,7 @@ printf '%s\\n' "$PATH" "$XDG_DATA_DIRS" "${LD_LIBRARY_PATH-unset}" "${LIBGL_DRIV
 ''', "session-test", str(ROOT / "debian/session.sh")],
             env=environment, capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout.splitlines(), [
-            f"{self.directory}/env/bin:{self.directory}/.local/bin:/usr/bin:/bin",
+            f"{self.directory}/.local/bin:/usr/bin:/bin",
             "/custom/share:/usr/share", *["unset"] * 5,
         ])
 

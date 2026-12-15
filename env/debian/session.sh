@@ -1,5 +1,5 @@
 # Personal commands take precedence over system packages.
-PATH="$HOME/env/bin:$HOME/.local/bin:$PATH"
+PATH="$HOME/.local/bin:$PATH"
 XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
 export PATH XDG_DATA_DIRS
 

@@ -26,7 +26,7 @@ if [ -d "$HOME/.local/bin" ] ; then
     PATH="$HOME/.local/bin:$PATH"
 fi
 
-PATH="$HOME/env/bin:$HOME/.local/bin:$PATH"
+PATH="$HOME/.local/bin:$PATH"
 export PATH
 
 # .profile also gets run by tmux / screen. Skip init-only startup in

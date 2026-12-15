@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 
 loader = importlib.machinery.SourceFileLoader(
-    "agent_sandbox", str(Path(__file__).resolve().parents[1] / "bin/agent-sandbox"))
+    "agent_sandbox", str(Path(__file__).resolve().parents[2] / ".local/bin/agent-sandbox"))
 specification = importlib.util.spec_from_loader(loader.name, loader)
 agent_sandbox = importlib.util.module_from_spec(specification)
 loader.exec_module(agent_sandbox)

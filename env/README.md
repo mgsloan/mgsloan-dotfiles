@@ -18,7 +18,7 @@ this home-directory repository. Use `cfg` for Git operations; see
 
 ## Entry points
 
-- `env-debian` in `bin/` builds Debian packages and refreshes desktop services.
+- `env-debian` in `~/.local/bin/` builds Debian packages and refreshes desktop services.
 - `agent-sandbox claude` or `agent-sandbox codex` runs an agent in the current
   directory with a separate home; see [sandbox usage](docs/agent-sandbox.md).
 - `freshen` in `~/.local/bin/` installs [APT packages](apt-packages.md),

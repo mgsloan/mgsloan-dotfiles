@@ -25,9 +25,8 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/river"
 # desktop entry directly -- so without this the whole session inherits only
 # systemd's default PATH of /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin.
 #
-# That misses ~/.local/bin, ~/.cargo/bin and ~/env/bin, which is where dunst,
-# xidlehook, keynav, spotify and river itself live. The symptom is a session
-# that starts but is quietly missing half of what the startup hook launches.
+# That misses ~/.local/bin and ~/.cargo/bin, where personal helpers and locally
+# rebuilt window managers live.
 #
 # Sourced with "." rather than "source" for the same reason ~/.profile itself
 # notes: this needs to keep working under a /bin/sh that is dash.

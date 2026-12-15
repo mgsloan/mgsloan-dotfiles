@@ -17,7 +17,7 @@ requirements are restored in `apt-packages.md`; `debian/packages.toml` declares
 `freshen` installs both APT lists, builds and installs the catalogs, refreshes
 private tools, then refreshes desktop services after validating the installed set.
 
-`bin/env-debian` generates independent gbp repositories and clean sbuild/unshare
+`~/.local/bin/env-debian` generates independent gbp repositories and clean sbuild/unshare
 builds. It supports uncommitted local checkouts, retains their selection across
 refreshes, vendors language dependencies, records distinct versions and source
 artifacts, and uses uscan for explicit update discovery. Catalog patches retain

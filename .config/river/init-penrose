@@ -15,6 +15,10 @@ systemctl --user import-environment WAYLAND_DISPLAY DISPLAY || true
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY \
   XDG_CURRENT_DESKTOP XDG_SESSION_TYPE || true
 
+# An existing portal keeps its old display even after the activation environment
+# changes. Browser link launches inherit the portal's environment.
+systemctl --user try-restart xdg-desktop-portal.service || true
+
 # graphical-session.target sets RefuseManualStart, so asking for it directly
 # fails. The supported route is to start a target that pulls it in.
 systemctl --user start river-session.target || true

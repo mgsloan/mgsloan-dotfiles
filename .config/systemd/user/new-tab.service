@@ -1,0 +1,10 @@
+[Unit]
+Description=Serve the local new tab page
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server 8767 --bind 127.0.0.1 --directory %h/env/desktop/new-tab
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

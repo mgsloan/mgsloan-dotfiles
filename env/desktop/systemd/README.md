@@ -11,6 +11,13 @@ After changing an installed unit, update its copy and reload the appropriate
 systemd manager (`systemctl --user daemon-reload` for the river target,
 `sudo systemctl daemon-reload` for slock).
 
+## New tab page
+
+`new-tab.service` serves `~/env/desktop/new-tab.html` at
+<http://127.0.0.1:8767/>. The server's root contains only a link to that file.
+`~/env/setup/041-systemd-apply.sh` enables the service and user lingering so it
+starts at boot and stays running after logout.
+
 ## Same-spot reminders
 
 `same-spot.service` reads the existing JPEGs under `~/pics/webcam`; it never

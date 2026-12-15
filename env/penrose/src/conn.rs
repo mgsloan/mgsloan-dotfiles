@@ -33,7 +33,7 @@ pub fn connect() -> Result<Conn> {
 /// See the non-river constructor above.
 #[cfg(all(feature = "river", not(feature = "x11")))]
 pub fn connect() -> Result<Conn> {
-    let saved = take_saved_state();
+    let saved = read_handover(&handover_file());
 
     penrose::river::RiverConn::new()?
         .restore_tags(saved.tags)
@@ -124,6 +124,15 @@ static PENDING: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 /// nowhere else. See [write_handover].
 #[cfg(feature = "river")]
 pub fn on_refresh(state: &penrose::core::State<Conn>, conn: &Conn) {
+    // Events are handled only after existing clients have been restored. A
+    // failed startup must leave the handover for the supervisor's next attempt.
+    if state.current_event().is_some() {
+        static CONSUMED: std::sync::Once = std::sync::Once::new();
+        CONSUMED.call_once(|| {
+            let _ = std::fs::remove_file(handover_file());
+        });
+    }
+
     let pending = handover_text(state, conn);
 
     *PENDING
@@ -215,21 +224,20 @@ fn handover_text(state: &penrose::core::State<Conn>, conn: &Conn) -> String {
     out
 }
 
-/// Read back what the previous generation wrote, and consume it.
+/// Read back what the previous generation wrote without consuming it.
 ///
-/// Removed as it is read: a stale file would put windows from a session ago on
-/// tags they have since been moved off, and the identifiers in it name windows
-/// that no longer exist.
+/// Startup can fail after reading this, before clients are restored, for example
+/// if river has not supplied any screens yet. The first refresh in the running
+/// event loop consumes it instead, so the next startup attempt can still restore
+/// the session without keeping a stale handover after a successful restart.
 #[cfg(feature = "river")]
-fn take_saved_state() -> Handover {
-    let path = handover_file();
-    let contents = std::fs::read_to_string(&path).unwrap_or_default();
-    let _ = std::fs::remove_file(&path);
+fn read_handover(path: &std::path::Path) -> Handover {
+    let contents = std::fs::read_to_string(path).unwrap_or_default();
 
     parse_handover(&contents)
 }
 
-/// Split out from [take_saved_state] so that the format has a test.
+/// Split out from [read_handover] so that the format has a test.
 ///
 /// A line that names neither kind is a window line from before the names
 /// existed, which starts with the identifier instead. That is the file the
@@ -303,6 +311,22 @@ fn parse_window<'a>(saved: &mut Handover, mut fields: impl Iterator<Item = &'a s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "river")]
+    #[test]
+    fn failed_startup_leaves_the_handover_for_the_next_attempt() {
+        let path = std::env::temp_dir().join(format!("penrose-handover-{}", std::process::id()));
+        std::fs::write(&path, "screen\t0\t8\tfocus\nwindow\ta\t8\t0\tfocus\n").unwrap();
+
+        for _ in 0..3 {
+            let saved = read_handover(&path);
+            assert_eq!(saved.tags.get("a").map(String::as_str), Some("8"));
+            assert_eq!(saved.focus.as_deref(), Some("a"));
+            assert_eq!(saved.screens, vec![(0, "8".to_owned())]);
+        }
+
+        std::fs::remove_file(path).unwrap();
+    }
 
     /// The same expectations the `PhysConn` this replaced was tested against.
     fn ordered(mut rects: Vec<Rect>) -> Vec<Rect> {

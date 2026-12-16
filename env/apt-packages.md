@@ -17,6 +17,7 @@ curl
 debhelper
 desktop-file-utils
 devscripts
+direnv
 dpkg-dev
 earlyoom
 emacs-gtk

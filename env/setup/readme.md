@@ -14,6 +14,9 @@ Some require root and invoke `sudo` themselves. Script numbers indicate order.
 
 Optional applications and personal project checkouts live in `~/ep/setup.sh`.
 
+`040-direnv.sh` enables direnv in Bash. Its package is in the public APT list;
+run `freshen` first if it is not installed. Open a new shell after setup.
+
 `040-snapper.sh` installs Snapper for the Btrfs root filesystem, takes a daily
 snapshot at midnight (or the next boot), and retains seven daily snapshots.
 

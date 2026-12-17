@@ -875,6 +875,8 @@ other windows and focus are preserved.
 Frames are matched by process ID and title; ambiguous duplicate titles are
 skipped. Requests and workspace visibility are rechecked after refreshing, so
 queued requests cannot replace a buffer changed during the refresh.
+The bridge contacts each Unix socket in Emacs's runtime directory, including
+the `server<PID>` names used by with-editor when the default server is occupied.
 
 Zed windows are recognized by `dev.zed.Zed` and its `-Preview`, `-Nightly`, and
 `-Dev` variants. The snapshot records the displayed release channels. The bridge

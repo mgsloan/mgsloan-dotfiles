@@ -8,7 +8,7 @@ use std::{
     fs,
     io::{self, BufRead, BufReader, Write},
     os::unix::{
-        fs::OpenOptionsExt,
+        fs::{FileTypeExt, OpenOptionsExt},
         net::{UnixDatagram, UnixStream},
     },
     path::{Path, PathBuf},
@@ -220,12 +220,30 @@ fn lisp_string(value: &str) -> String {
     quoted
 }
 
-fn refresh(request: &Path, generation: u64) -> io::Result<Child> {
+fn emacs_sockets() -> Vec<PathBuf> {
+    let directory = match std::env::var_os("XDG_RUNTIME_DIR") {
+        Some(path) => PathBuf::from(path).join("emacs"),
+        None => std::env::temp_dir().join(format!("emacs{}", rustix::process::getuid().as_raw())),
+    };
+    fs::read_dir(directory)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_socket()))
+        .map(|entry| entry.path())
+        .collect()
+}
+
+fn refresh(request: &Path, generation: u64, socket: Option<&Path>) -> io::Result<Child> {
     let expression = format!(
         "(when (fboundp 'my-herdr-magit-sync) (my-herdr-magit-sync {} {generation}))",
         lisp_string(&request.to_string_lossy())
     );
-    Command::new("emacsclient")
+    let mut command = Command::new("emacsclient");
+    if let Some(socket) = socket {
+        command.arg("--socket-name").arg(socket);
+    }
+    command
         .args(["--alternate-editor=false", "--quiet", "--eval", &expression])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -321,9 +339,22 @@ fn run(desktop: &Path, parent: i32) -> io::Result<()> {
                     let visible = targets(desktop);
                     if visible.emacs {
                         write_request(&request, desktop, generation, Some(&directory))?;
-                        match refresh(&request, generation) {
-                            Ok(process) => children.push((process, Instant::now())),
-                            Err(error) => eprintln!("herdr-switch-sync: {error}"),
+                        // with-editor can rename the server to server<PID>. Each Emacs checks
+                        // the snapshot's frame titles and PIDs before applying the request.
+                        let sockets = emacs_sockets();
+                        let sockets: Vec<_> = if sockets.is_empty() {
+                            vec![None]
+                        } else {
+                            sockets
+                                .iter()
+                                .map(|socket| Some(socket.as_path()))
+                                .collect()
+                        };
+                        for socket in sockets {
+                            match refresh(&request, generation, socket) {
+                                Ok(process) => children.push((process, Instant::now())),
+                                Err(error) => eprintln!("herdr-switch-sync: {error}"),
+                            }
                         }
                     }
                     if let Some(root) = root {

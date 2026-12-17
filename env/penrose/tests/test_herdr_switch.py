@@ -30,9 +30,10 @@ class BridgeTest(unittest.TestCase):
         client = self.root / "emacsclient"
         client.write_text(
             "#!/usr/bin/env python3\n"
-            "import json, os, pathlib, time\n"
+            "import json, os, pathlib, sys, time\n"
             "root = pathlib.Path(os.environ['BRIDGE_TEST_ROOT'])\n"
             "request = json.loads((root / 'desktop.request.json').read_text())\n"
+            "request['arguments'] = sys.argv[1:]\n"
             "with (root / 'calls.jsonl').open('a') as output:\n"
             "    output.write(json.dumps(request) + '\\n')\n"
             "time.sleep(0.2)\n"
@@ -52,6 +53,7 @@ class BridgeTest(unittest.TestCase):
             env={**os.environ, "HERDR_SOCKET_PATH": str(self.socket_path),
                  "PATH": f"{self.root}:{os.environ['PATH']}",
                  "XDG_DATA_HOME": str(self.zed_directory.parent),
+                 "XDG_RUNTIME_DIR": str(self.root / "runtime"),
                  "BRIDGE_TEST_ROOT": str(self.root)},
             stderr=subprocess.PIPE, text=True,
         )
@@ -130,6 +132,21 @@ class BridgeTest(unittest.TestCase):
         self.focus("two", "/checkout")
         self.assertEqual(self.wait_calls(2)[1]["directory"], "/checkout")
         self.assertEqual(self.recorded(self.zed_calls), [])
+
+    def test_named_emacs_servers(self):
+        directory = self.root / "runtime" / "emacs"
+        directory.mkdir(parents=True)
+        (directory / "not-a-socket").touch()
+        with socket.socket(socket.AF_UNIX) as first, socket.socket(socket.AF_UNIX) as second:
+            first.bind(str(directory / "server5678"))
+            second.bind(str(directory / "server1234"))
+            self.focus("named", "/checkout")
+            calls = self.wait_calls(2)
+            self.assertEqual({call["arguments"][1] for call in calls},
+                             {str(directory / "server5678"), str(directory / "server1234")})
+            for call in calls:
+                self.assertEqual(call["arguments"][0], "--socket-name")
+                self.assertEqual(call["directory"], "/checkout")
 
     def test_zed_without_emacs_uses_worktree_root(self):
         repository = self.root / "repository"

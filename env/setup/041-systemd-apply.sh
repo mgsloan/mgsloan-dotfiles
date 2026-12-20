@@ -12,6 +12,10 @@
 # (e.g. after editing a unit) without having to log out and back in.
 
 systemctl --user daemon-reload
+systemctl --user enable "$HOME/env/desktop/systemd/battery-notify.service"
+if systemctl --user is-active --quiet graphical-session.target; then
+  systemctl --user start battery-notify.service
+fi
 systemctl --user start move-downloads.timer notify-hourly.timer
 systemctl --user enable --now same-spot.service
 systemctl --user enable --now new-tab.service

@@ -32,6 +32,7 @@ g++
 gammastep
 gcc
 gettext
+gir1.2-glib-2.0
 gh
 gist
 git
@@ -61,6 +62,7 @@ powertop
 pristine-tar
 pulseaudio
 python3
+python3-gi
 python3-numpy
 python3-opencv
 qpdf

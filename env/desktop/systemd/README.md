@@ -11,6 +11,13 @@ After changing an installed unit, update its copy and reload the appropriate
 systemd manager (`systemctl --user daemon-reload` for the river target,
 `sudo systemctl daemon-reload` for slock).
 
+## Battery notifications
+
+`battery-notify.service` uses UPower’s combined battery percentage for warnings
+at 15%, 9%, and 5%. It also reports changes between AC and battery power.
+`setup/041-systemd-apply.sh` enables it for graphical sessions.
+`setup/040-udev-rules.sh` removes the old udev notifier.
+
 ## New tab page
 
 `new-tab.service` serves `~/env/desktop/new-tab.html` at

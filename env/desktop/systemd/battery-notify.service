@@ -1,0 +1,12 @@
+[Unit]
+Description=Battery and AC desktop notifications
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/env/desktop/battery-notify.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

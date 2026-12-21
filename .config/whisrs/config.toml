@@ -1,0 +1,9 @@
+[general]
+backend = "local-transcribe"
+silence_timeout_ms = 0
+
+[local-whisper]
+segmentation = "silence"
+
+[local-transcribe]
+model = "parakeet-unified-en"

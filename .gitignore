@@ -53,3 +53,4 @@ __pycache__/
 /.local/bin/waynav
 /.nix-defexpr/
 /.rustup/
+/.config/whisrs/secrets.env

@@ -9,6 +9,7 @@ pub mod background;
 pub mod bluetooth;
 pub mod capture;
 pub mod cpu_governor;
+pub mod dictation;
 pub mod idle;
 pub mod logs;
 pub mod notes;

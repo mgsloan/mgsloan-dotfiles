@@ -83,6 +83,7 @@ pub fn raw_key_bindings() -> HashMap<String, Box<dyn KeyEventHandler<Conn>>> {
         // Capture
         "M-r" => capture::screenshot(),
         "M-S-r" => capture::record(),
+        "M-z" => actions::dictation::toggle(),
 
         // Notes, and the context they are written with
         "M-a" => notes::add_note(),

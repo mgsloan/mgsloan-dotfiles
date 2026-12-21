@@ -1,0 +1,5 @@
+[general]
+backend = "openai-realtime"
+
+[openai]
+model = "gpt-realtime-whisper"

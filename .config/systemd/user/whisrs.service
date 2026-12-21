@@ -1,0 +1,22 @@
+[Unit]
+Description=whisrs dictation daemon
+Documentation=https://github.com/y0sif/whisrs
+After=graphical-session-pre.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.cargo/bin/whisrsd
+Restart=on-failure
+RestartSec=3
+
+# Import compositor environment variables so window tracking works.
+# These are set by the compositor/session and must be passed through.
+PassEnvironment=HYPRLAND_INSTANCE_SIGNATURE NIRI_SOCKET SWAYSOCK UMBRIEL_SOCKET WAYLAND_DISPLAY DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=graphical-session.target
